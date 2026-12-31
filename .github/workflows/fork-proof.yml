@@ -1,0 +1,19 @@
+name: Fork proof investigation
+on:
+  push:
+    branches: ['ci/**']
+permissions:
+  contents: read
+  packages: read
+jobs:
+  proofs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: ghcr.io/pavanchow/foundation/foundation-saw:d95823991745913d4f65f42fd83fc998140bd724
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: .ci/run-top-level-saw-files.sh
