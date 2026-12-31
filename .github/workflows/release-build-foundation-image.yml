@@ -12,6 +12,9 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/nationalsecurityagency/foundation/cargo-saw-build:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7
@@ -41,6 +44,9 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/nationalsecurityagency/foundation/cargo:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - name: Check out code
         uses: actions/checkout@v7

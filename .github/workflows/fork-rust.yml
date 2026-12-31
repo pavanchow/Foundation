@@ -1,0 +1,21 @@
+name: Fork standalone Rust validation
+on:
+  push:
+    branches: ['ci/**']
+permissions:
+  contents: read
+jobs:
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup component add rustfmt clippy
+      - name: Check all crates
+        shell: bash
+        run: |
+          set -euo pipefail
+          while IFS= read -r -d '' manifest; do
+            cargo fmt --manifest-path "$manifest" --all -- --check
+            cargo clippy --manifest-path "$manifest"
+            cargo test --manifest-path "$manifest"
+          done < <(find algorithms -name Cargo.toml -print0)
