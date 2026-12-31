@@ -5,8 +5,13 @@ on:
   push:
     branches:
       - 'main'
+      - 'ci/**'
   schedule:
     - cron: '0 22 * * *'
+
+permissions:
+  contents: read
+  packages: write
 
 env:
   CRYPTOL_SERVER_URL: 'http://foundation:8080'
@@ -30,7 +35,10 @@ jobs:
     container: ghcr.io/nationalsecurityagency/foundation/cryptol-remote-api-client:latest
     services:
       foundation:
-        image: ghcr.io/nationalsecurityagency/foundation/foundation:${{ github.sha }}
+        image: ghcr.io/pavanchow/foundation/foundation:${{ github.sha }}
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
         ports:
           - 8080:8080
     steps:
@@ -43,7 +51,11 @@ jobs:
   load-top-level-SAW-files:
     needs: build-foundation-image
     runs-on: ubuntu-latest
-    container: ghcr.io/nationalsecurityagency/foundation/foundation-saw:${{ github.sha }}
+    container:
+      image: ghcr.io/pavanchow/foundation/foundation-saw:${{ github.sha }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
      - name: Prefix 'pwd' onto SAW_SOLVER_CACHE_PATH
        run: echo "SAW_SOLVER_CACHE_PATH=/home/saw/$SAW_SOLVER_CACHE_PATH" >> $GITHUB_ENV
@@ -65,7 +77,11 @@ jobs:
   load-top-level-SAW-python-files:
     needs: build-foundation-image
     runs-on: ubuntu-latest
-    container: ghcr.io/nationalsecurityagency/foundation/foundation-saw:${{ github.sha }}
+    container:
+      image: ghcr.io/pavanchow/foundation/foundation-saw:${{ github.sha }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
     steps:
      - name: Prefix 'pwd' onto SAW_SOLVER_CACHE_PATH
        run: echo "SAW_SOLVER_CACHE_PATH=/home/saw/$SAW_SOLVER_CACHE_PATH" >> $GITHUB_ENV
