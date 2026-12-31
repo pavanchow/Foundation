@@ -18,4 +18,17 @@ jobs:
             cargo fmt --manifest-path "$manifest" --all -- --check
             cargo clippy --manifest-path "$manifest"
             cargo test --manifest-path "$manifest"
-          done < <(find algorithms -name Cargo.toml -print0)
+          done < <(find algorithms shared -name Cargo.toml -print0)
+      - name: Probe original build script under its declared shell
+        shell: bash
+        run: |
+          probe_dir=$(mktemp -d)
+          mkdir -p "$probe_dir/bin" "$probe_dir/project"
+          touch "$probe_dir/project/Cargo.toml"
+          printf '#!/bin/sh\necho invoked >> "$PROBE_LOG"\n' > "$probe_dir/bin/cargo"
+          chmod +x "$probe_dir/bin/cargo"
+          cp .ci/build-rust-ffi.sh "$probe_dir/build.sh"
+          cd "$probe_dir"
+          export PROBE_LOG="$probe_dir/calls"
+          PATH="$probe_dir/bin:$PATH" sh build.sh
+          if test -f "$PROBE_LOG"; then cat "$PROBE_LOG"; else echo 'NO_CARGO_INVOCATION'; fi
