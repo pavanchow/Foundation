@@ -31,7 +31,11 @@ let verify_EncryptInverts (keySize : Int) : TopLevel Theorem =
       do {
         goal_eval_unint [ "split", "join", "InvCipher", "Cipher" ];
         use_lemmas [ split_join_lemma, CipherInverts_lemma_keySize ];
-        goal_eval; trivial;
+        goal_insert CipherInverts_lemma_keySize;
+        w4_unint_z3 [ "algorithms::AES::Cipher::InvCipher"
+                    , "algorithms::AES::Cipher::Cipher"
+                    , "algorithms::AES::KeyExpansion::KeyExpansion"
+                    ];
       };
   };
 
