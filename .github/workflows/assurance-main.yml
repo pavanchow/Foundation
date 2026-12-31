@@ -28,9 +28,9 @@ jobs:
           docker load --input "$RUNNER_TEMP/images/foundation.tar"
           docker network create foundation-ci
           trap 'docker rm -f foundation >/dev/null 2>&1 || true; docker network rm foundation-ci >/dev/null 2>&1 || true' EXIT
-          docker run --detach --name foundation --network foundation-ci "foundation-ci/foundation:${{ github.sha }}"
+          docker run --detach --name foundation --publish 127.0.0.1:8080:8080 --network foundation-ci "foundation-ci/foundation:${{ github.sha }}"
           for attempt in $(seq 1 60); do
-            if docker exec foundation python3 -c 'import socket; socket.create_connection(("127.0.0.1", 8080), 1).close()'; then
+            if python3 -c 'import socket; socket.create_connection(("127.0.0.1", 8080), 1).close()'; then
               break
             fi
             if test "$attempt" = 60; then docker logs foundation; exit 1; fi
