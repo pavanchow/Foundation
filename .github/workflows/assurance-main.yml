@@ -1,86 +1,67 @@
 name: Create assurance artifacts
-
 on:
   pull_request:
   push:
-    branches:
-      - 'main'
+    branches: ['main']
   schedule:
     - cron: '0 22 * * *'
-
-env:
-  CRYPTOL_SERVER_URL: 'http://foundation:8080'
-  SAW_SERVER_URL: 'http://localhost:8080'
-  SAW_SOLVER_CACHE_PATH: 'saw-cache'
-  VENV_CRYPTOL: '/opt/venv/cryptol-remote-api'
-  VENV_SAW: '/opt/venv/saw-remote-api'
-
+permissions:
+  contents: read
 jobs:
-
-  # This job builds the foundation image for this pipeline.
   build-foundation-image:
     uses: ./.github/workflows/release-build-foundation-image.yml
     with:
       sha: ${{ github.sha }}
-
-  # This job attempts to load all Cryptol files in foundation.
   load-all-cry-files:
     needs: build-foundation-image
     runs-on: ubuntu-latest
-    container: ghcr.io/nationalsecurityagency/foundation/cryptol-remote-api-client:latest
-    services:
-      foundation:
-        image: ghcr.io/nationalsecurityagency/foundation/foundation:${{ github.sha }}
-        ports:
-          - 8080:8080
     steps:
-      - name: Check out code
-        uses: actions/checkout@v7
-      - name: Run python script to load all Cryptol files in virtual environment for Cryptol Remote API
-        run: $VENV_CRYPTOL/bin/python3 .ci/load-all-cry-files.py
-
-  # This job attempts to run top-level SAW files in foundation.
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v4
+        with:
+          name: foundation-image
+          path: ${{ runner.temp }}/images
+      - name: Load and test local image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker load --input "$RUNNER_TEMP/images/foundation.tar"
+          docker network create foundation-ci
+          trap 'docker rm -f foundation >/dev/null 2>&1 || true; docker network rm foundation-ci >/dev/null 2>&1 || true' EXIT
+          docker run --detach --name foundation --network foundation-ci "foundation-ci/foundation:${{ github.sha }}"
+          for attempt in $(seq 1 60); do
+            if docker exec foundation python3 -c 'import socket; socket.create_connection(("127.0.0.1", 8080), 1).close()'; then
+              break
+            fi
+            if test "$attempt" = 60; then docker logs foundation; exit 1; fi
+            sleep 1
+          done
+          docker run --rm --network foundation-ci --volume "$GITHUB_WORKSPACE:/workspace:ro" --workdir /workspace --env CRYPTOL_SERVER_URL=http://foundation:8080 ghcr.io/nationalsecurityagency/foundation/cryptol-remote-api-client:latest /opt/venv/cryptol-remote-api/bin/python3 .ci/load-all-cry-files.py
   load-top-level-SAW-files:
     needs: build-foundation-image
     runs-on: ubuntu-latest
-    container: ghcr.io/nationalsecurityagency/foundation/foundation-saw:${{ github.sha }}
     steps:
-     - name: Prefix 'pwd' onto SAW_SOLVER_CACHE_PATH
-       run: echo "SAW_SOLVER_CACHE_PATH=/home/saw/$SAW_SOLVER_CACHE_PATH" >> $GITHUB_ENV
-     - name: Restore SAW proof cache
-       uses: actions/cache/restore@v6
-       with:
-         path: ${{ env.SAW_SOLVER_CACHE_PATH }}
-         key: ${{ github.ref_name }}-saw-cache-${{ github.sha }}
-         restore-keys: |
-           ${{ github.ref_name }}-saw-cache-
-           main-saw-cache-
-     - name: Clean SAW proof cache
-       run: saw --clean-mismatched-versions-solver-cache
-     - name: Run top-level SAW files.
-       working-directory: /home/saw
-       run: .ci/run-top-level-saw-files.sh
-
-  # This job attempts to run top-level SAW python files in foundation.
+      - uses: actions/download-artifact@v4
+        with:
+          name: foundation-saw-image
+          path: ${{ runner.temp }}/images
+      - name: Load and verify local image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker load --input "$RUNNER_TEMP/images/foundation-saw.tar"
+          docker run --rm --env SAW_SOLVER_CACHE_PATH=/tmp/saw-cache "foundation-ci/foundation-saw:${{ github.sha }}" bash -c 'saw --clean-mismatched-versions-solver-cache && .ci/run-top-level-saw-files.sh'
   load-top-level-SAW-python-files:
     needs: build-foundation-image
     runs-on: ubuntu-latest
-    container: ghcr.io/nationalsecurityagency/foundation/foundation-saw:${{ github.sha }}
     steps:
-     - name: Prefix 'pwd' onto SAW_SOLVER_CACHE_PATH
-       run: echo "SAW_SOLVER_CACHE_PATH=/home/saw/$SAW_SOLVER_CACHE_PATH" >> $GITHUB_ENV
-     - name: Restore SAW proof cache
-       uses: actions/cache/restore@v6
-       with:
-         path: ${{ env.SAW_SOLVER_CACHE_PATH }}
-         key: ${{ github.ref_name }}-saw-rust-cache-${{ github.sha }}
-         restore-keys: |
-           ${{ github.ref_name }}-saw-rust-cache-
-           main-saw-rust-cache-
-     - name: Clean SAW proof cache
-       run: saw --clean-mismatched-versions-solver-cache
-     - name: Run top-level SAW python files.
-       working-directory: /home/saw
-       run: |
-         saw-remote-api http --host 0.0.0.0 --port 8080 / &
-         .ci/run-saw-python-files.sh
+      - uses: actions/download-artifact@v4
+        with:
+          name: foundation-saw-image
+          path: ${{ runner.temp }}/images
+      - name: Load and verify local image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker load --input "$RUNNER_TEMP/images/foundation-saw.tar"
+          docker run --rm --env SAW_SOLVER_CACHE_PATH=/tmp/saw-cache --env VENV_SAW=/opt/venv/saw-remote-api --env SAW_SERVER_URL=http://localhost:8080 "foundation-ci/foundation-saw:${{ github.sha }}" bash -c 'set -e; saw --clean-mismatched-versions-solver-cache; saw-remote-api http --host 0.0.0.0 --port 8080 / & .ci/run-saw-python-files.sh'
