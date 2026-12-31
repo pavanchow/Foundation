@@ -2,7 +2,7 @@ name: Create assurance artifacts
 on:
   pull_request:
   push:
-    branches: ['main']
+    branches: ['main', 'ci/**']
   schedule:
     - cron: '0 22 * * *'
 permissions:
@@ -43,7 +43,7 @@ jobs:
             if test "$attempt" = 60; then docker logs foundation; exit 1; fi
             sleep 1
           done
-          docker run --rm --network foundation-ci --volume "$GITHUB_WORKSPACE:/workspace:ro" --workdir /workspace --env CRYPTOL_SERVER_URL=http://foundation:8080 ghcr.io/nationalsecurityagency/foundation/cryptol-remote-api-client:latest /opt/venv/cryptol-remote-api/bin/python3 .ci/load-all-cry-files.py
+          docker run --rm --network foundation-ci --volume "$GITHUB_WORKSPACE:/workspace:ro" --workdir /workspace --env CRYPTOL_SERVER_URL=http://foundation:8080 ghcr.io/pavanchow/foundation/cryptol-remote-api-client:latest /opt/venv/cryptol-remote-api/bin/python3 .ci/load-all-cry-files.py
   load-top-level-SAW-files:
     needs: build-foundation-image
     runs-on: ubuntu-latest
