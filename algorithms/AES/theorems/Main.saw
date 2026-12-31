@@ -38,7 +38,7 @@ let verify_EncryptInverts (keySize : Int) : TopLevel Theorem =
 
         goal_eval_unint [ "algorithms::AES::Cipher::InvCipher", "algorithms::AES::Cipher::Cipher", "algorithms::AES::KeyExpansion::KeyExpansion" ];
         use_lemmas [ CipherInverts_lemma_keySize ];
-        abc_unint [ "algorithms::AES::Cipher::InvCipher", "algorithms::AES::Cipher::Cipher", "algorithms::AES::KeyExpansion::KeyExpansion" ];
+        w4_unint_z3 [ "algorithms::AES::Cipher::InvCipher", "algorithms::AES::Cipher::Cipher", "algorithms::AES::KeyExpansion::KeyExpansion" ];
       };
   };
 
