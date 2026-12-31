@@ -22,6 +22,12 @@ jobs:
         with:
           name: foundation-image
           path: ${{ runner.temp }}/images
+      - name: Authenticate for client-image reads
+        uses: docker/login-action@v4.6.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
       - name: Load and test local image
         shell: bash
         run: |
