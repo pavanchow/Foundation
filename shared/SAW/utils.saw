@@ -18,7 +18,7 @@ enable_experimental;
  * convenience at the potential expense of extra runtime.
  */ 
 let use_lemmas lemmas =
-    simplify (addsimps lemmas (cryptol_ss()));
+    simplify (addsimps lemmas empty_ss);
 
 /*
  * If set to true, timing information will display between each call
