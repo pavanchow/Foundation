@@ -30,5 +30,6 @@ jobs:
           cp .ci/build-rust-ffi.sh "$probe_dir/build.sh"
           cd "$probe_dir"
           export PROBE_LOG="$probe_dir/calls"
-          PATH="$probe_dir/bin:$PATH" sh build.sh
-          if test -f "$PROBE_LOG"; then cat "$PROBE_LOG"; else echo 'NO_CARGO_INVOCATION'; fi
+          chmod +x build.sh
+          PATH="$probe_dir/bin:$PATH" ./build.sh
+          if test -f "$PROBE_LOG"; then cat "$PROBE_LOG"; else echo 'NO_CARGO_INVOCATION'; exit 1; fi
