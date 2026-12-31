@@ -38,12 +38,13 @@ jobs:
           push: false
           file: .github/dockerfiles/foundation-saw.Dockerfile
           tags: foundation-ci/foundation-saw:${{ inputs.sha }}
-          outputs: type=docker,dest=${{ runner.temp }}/foundation-saw.tar
+          outputs: type=docker,dest=foundation-saw-image.tar
       - name: Upload image for assurance jobs
         uses: actions/upload-artifact@v4
         with:
           name: foundation-saw-image
-          path: ${{ runner.temp }}/foundation-saw.tar
+          path: foundation-saw-image.tar
+          if-no-files-found: error
           compression-level: 0
           retention-days: 1
 
@@ -73,11 +74,12 @@ jobs:
           push: false
           file: .github/dockerfiles/foundation.Dockerfile
           tags: foundation-ci/foundation:${{ inputs.sha }}
-          outputs: type=docker,dest=${{ runner.temp }}/foundation.tar
+          outputs: type=docker,dest=foundation-image.tar
       - name: Upload image for assurance jobs
         uses: actions/upload-artifact@v4
         with:
           name: foundation-image
-          path: ${{ runner.temp }}/foundation.tar
+          path: foundation-image.tar
+          if-no-files-found: error
           compression-level: 0
           retention-days: 1
