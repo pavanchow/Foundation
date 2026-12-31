@@ -24,7 +24,7 @@ jobs:
       - name: Tar all `.cry`, `.saw`, `linked-mir.json`, and `saw.py` files
         run: find . -name "*.cry" -or -name "*.saw" -or -name "linked-mir.json" -or -name "saw.py" -or -name "*.sh" | tar -cf foundation.tar -T -
       - name: Authenticate for base-image reads
-        uses: docker/login-action@v4.6.0
+        uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -60,7 +60,7 @@ jobs:
       - name: Tar all `.cry` and `.so` files
         run: find . -name "*.cry" -or -name "*.so" | tar -cf foundation.tar -T -
       - name: Authenticate for base-image reads
-        uses: docker/login-action@v4.6.0
+        uses: docker/login-action@v4.8.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
