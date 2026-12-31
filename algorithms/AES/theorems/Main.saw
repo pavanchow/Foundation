@@ -17,29 +17,25 @@ import "../Types.cry";
 // This helper lemma rewrites away the `split (join ...)` between
 // `decrypt` and `encrypt` in the `encryptInverts` proof goal.
 let verify_split_join : TopLevel Theorem =
-   prove_print rme {{ \(xs : Block) -> split (join xs) == xs }};
+   proveit {{ \(xs : Block) -> split (join xs) == xs }} rme;
 
 // This parameterized lemma will be proven at all 3 key sizes (128,
 // 192, and 256).
 
-let verify_join_split : TopLevel Theorem =
-   prove_print rme {{ \(xs : [128]) -> join (split xs : Block) == xs }};
-
 let verify_EncryptInverts (keySize : Int) : TopLevel Theorem =
   do {
     split_join_lemma <- verify_split_join;
-    join_split_lemma <- verify_join_split;
     CipherInverts_lemma_keySize <- verify_CipherInverts keySize;
 
     proveit {{ EncryptInverts`{keySize} }}
       do {
-        goal_eval_unint [ "algorithms::AES::Cipher::InvCipher", "algorithms::AES::Cipher::Cipher", "algorithms::AES::KeyExpansion::KeyExpansion" ];
-        simplify (addsimps [ split_join_lemma, CipherInverts_lemma_keySize, join_split_lemma ] (cryptol_ss()));
-
-        goal_eval_unint [ "algorithms::AES::Cipher::InvCipher", "algorithms::AES::Cipher::Cipher", "algorithms::AES::KeyExpansion::KeyExpansion" ];
-        use_lemmas [ CipherInverts_lemma_keySize ];
+        goal_eval_unint [ "split", "join", "InvCipher", "Cipher" ];
+        use_lemmas [ split_join_lemma, CipherInverts_lemma_keySize ];
         goal_insert CipherInverts_lemma_keySize;
-        w4_unint_z3 [ "algorithms::AES::Cipher::InvCipher", "algorithms::AES::Cipher::Cipher", "algorithms::AES::KeyExpansion::KeyExpansion" ];
+        w4_unint_z3 [ "algorithms::AES::Cipher::InvCipher"
+                    , "algorithms::AES::Cipher::Cipher"
+                    , "algorithms::AES::KeyExpansion::KeyExpansion"
+                    ];
       };
   };
 
