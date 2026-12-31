@@ -32,7 +32,7 @@ jobs:
   load-all-cry-files:
     needs: build-foundation-image
     runs-on: ubuntu-latest
-    container: ghcr.io/nationalsecurityagency/foundation/cryptol-remote-api-client:latest
+    container: ghcr.io/pavanchow/foundation/cryptol-remote-api-client:latest
     services:
       foundation:
         image: ghcr.io/pavanchow/foundation/foundation:${{ github.sha }}
